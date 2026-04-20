@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Market List</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --success: #00b894;
+            --danger: #ff7675;
+            --text-dark: #2d3436;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            color: var(--text-dark);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            margin: 20px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            background: white;
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; color: var(--primary); letter-spacing: -0.5px; }
+
+        /* Formulário de Entrada */
+        .input-card {
+            padding: 20px;
+            background: #fff;
+            display: grid;
+            grid-template-columns: 1fr 80px;
+            gap: 10px;
+        }
+
+        .input-card input#product { grid-column: span 2; }
+
+        input {
+            padding: 14px;
+            border: 2px solid #edf2f7;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--secondary); background: #f8faff; }
+
+        button#add-btn {
+            grid-column: span 2;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.3s;
+        }
+
+        button#add-btn:active { transform: scale(0.98); }
+
+        /* Lista de Itens */
+        .list-container {
+            flex: 1;
+            padding: 10px 20px;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .item-card {
+            background: white;
+            margin-bottom: 12px;
+            padding: 15px;
+            border-radius: 16px;
+            display: grid;
+            grid-template-columns: 1fr 60px 90px 40px;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            border: 1px solid #f0f0f0;
+        }
+
+        .item-info label { font-size: 0.7rem; color: #a0aec0; display: block; margin-bottom: 4px; }
+        
+        .item-name { font-weight: 600; font-size: 1rem; color: var(--text-dark); }
+
+        .edit-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.9rem;
+            background: #f7fafc;
+        }
+
+        .btn-del {
+            background: #fff5f5;
+            color: var(--danger);
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Footer com Total */
+        .footer-total {
+            background: var(--text-dark);
+            color: white;
+            padding: 25px;
+            border-radius: 24px 24px 0 0;
+            text-align: center;
+        }
+
+        .footer-total p { margin: 0; font-size: 0.9rem; opacity: 0.8; }
+        .footer-total span { 
+            font-size: 2.2rem; 
+            font-weight: 800; 
+            display: block;
+            color: var(--success);
+            margin-top: 5px;
+        }
+
+        /* Scrollbar customizada */
+        .list-container::-webkit-scrollbar { width: 6px; }
+        .list-container::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>🛒 Smart Market List</h1>
+    </header>
+
+    <div class="input-card">
+        <input type="text" id="product" placeholder="Nome do produto...">
+        <input type="number" id="qty" placeholder="Qtd" value="1">
+        <input type="number" id="price" placeholder="R$ Preço" step="0.01">
+        <button id="add-btn" onclick="addItem()">Adicionar à Lista</button>
+    </div>
+
+    <div class="list-container" id="shopping-list">
+        </div>
+
+    <div class="footer-total">
+        <p>Total da Compra</p>
+        <span id="total-value">R$ 0,00</span>
+    </div>
+</div>
+
+<script>
+    let items = [];
+
+    function addItem() {
+        const nameEl = document.getElementById('product');
+        const qtyEl = document.getElementById('qty');
+        const priceEl = document.getElementById('price');
+
+        if (!nameEl.value || !priceEl.value) {
+            alert("Preencha o nome e o preço!");
+            return;
+        }
+
+        const item = {
+            id: Date.now(),
+            name: nameEl.value,
+            qty: parseFloat(qtyEl.value) || 1,
+            price: parseFloat(priceEl.value) || 0
+        };
+
+        items.push(item);
+        updateUI();
+
+        // Reset
+        nameEl.value = '';
+        priceEl.value = '';
+        qtyEl.value = '1';
+        nameEl.focus();
+    }
+
+    function updateItem(id, field, value) {
+        const item = items.find(i => i.id === id);
+        if (item) {
+            item[field] = field === 'name' ? value : parseFloat(value) || 0;
+            calculateTotal();
+        }
+    }
+
+    function removeItem(id) {
+        items = items.filter(item => item.id !== id);
+        updateUI();
+    }
+
+    function calculateTotal() {
+        const total = items.reduce((acc, item) => acc + (item.qty * item.price), 0);
+        document.getElementById('total-value').innerText = 
+            `R$ ${total.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+    }
+
+    function updateUI() {
+        const listContainer = document.getElementById('shopping-list');
+        listContainer.innerHTML = '';
+
+        items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'item-card';
+            div.innerHTML = `
+                <div class="item-info">
+                    <label>Produto</label>
+                    <div class="item-name">${item.name}</div>
+                </div>
+                <div>
+                    <label>Qtd</label>
+                    <input type="number" class="edit-input" value="${item.qty}" 
+                        oninput="updateItem(${item.id}, 'qty', this.value)">
+                </div>
+                <div>
+                    <label>Preço Un.</label>
+                    <input type="number" class="edit-input" step="0.01" value="${item.price}" 
+                        oninput="updateItem(${item.id}, 'price', this.value)">
+                </div>
+                <button class="btn-del" onclick="removeItem(${item.id})">&times;</button>
+            `;
+            listContainer.appendChild(div);
+        });
+        calculateTotal();
+    }
+</script>
+
+</body>
+</html>
